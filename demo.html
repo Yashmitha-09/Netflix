@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Search App - Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <nav class="bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-film text-blue-600 text-2xl mr-3"></i>
+                    <h1 class="text-xl font-bold text-gray-900">MovieSearch</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-gray-600">Demo User</span>
+                    <button class="text-red-600 hover:text-red-700">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Search Section -->
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">
+                Discover Your Favorite Movies
+            </h2>
+            <p class="text-gray-600 mb-8">
+                Search through thousands of movies and find your next favorite
+            </p>
+            
+            <div class="max-w-2xl mx-auto">
+                <div class="flex gap-2">
+                    <div class="relative flex-1">
+                        <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        <input
+                            type="text"
+                            id="searchInput"
+                            placeholder="Search for movies..."
+                            class="w-full pl-10 pr-4 py-3 text-lg border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                    </div>
+                    <button
+                        onclick="searchMovies()"
+                        class="bg-blue-600 text-white px-8 py-3 text-lg rounded-lg hover:bg-blue-700 transition-colors"
+                    >
+                        Search
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="hidden justify-center items-center py-12">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
+
+        <!-- Error Message -->
+        <div id="errorMessage" class="hidden mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-center">
+        </div>
+
+        <!-- Movies Grid -->
+        <div id="moviesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        </div>
+
+        <!-- Initial State -->
+        <div id="initialState" class="text-center py-12">
+            <div class="bg-blue-100 rounded-full p-6 w-24 h-24 mx-auto mb-6 flex items-center justify-center">
+                <i class="fas fa-search text-blue-600 text-3xl"></i>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-900 mb-2">
+                Start searching for movies
+            </h3>
+            <p class="text-gray-600">
+                Enter a movie title above to discover amazing films
+            </p>
+        </div>
+    </main>
+
+    <script>
+        const API_KEY = '33f1383';
+        const BASE_URL = 'https://www.omdbapi.com';
+
+        function showLoading() {
+            document.getElementById('loadingState').classList.remove('hidden');
+            document.getElementById('loadingState').classList.add('flex');
+            document.getElementById('errorMessage').classList.add('hidden');
+            document.getElementById('moviesGrid').innerHTML = '';
+            document.getElementById('initialState').classList.add('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingState').classList.add('hidden');
+            document.getElementById('loadingState').classList.remove('flex');
+        }
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorMessage').classList.remove('hidden');
+        }
+
+        function hideError() {
+            document.getElementById('errorMessage').classList.add('hidden');
+        }
+
+        function createMovieCard(movie) {
+            const poster = movie.Poster !== 'N/A' ? movie.Poster : null;
+            
+            return `
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden cursor-pointer transform transition-transform duration-200 hover:scale-105" onclick="showMovieDetails('${movie.imdbID}')">
+                    <div class="aspect-w-2 aspect-h-3 bg-gray-200">
+                        ${poster ? 
+                            `<img src="${poster}" alt="${movie.Title}" class="w-full h-64 object-cover">` :
+                            `<div class="w-full h-64 bg-gray-300 flex items-center justify-center">
+                                <i class="fas fa-film text-gray-400 text-4xl"></i>
+                            </div>`
+                        }
+                    </div>
+                    
+                    <div class="p-4">
+                        <h3 class="font-semibold text-gray-900 mb-1 truncate">
+                            ${movie.Title}
+                        </h3>
+                        
+                        <div class="flex items-center justify-between text-sm text-gray-600">
+                            <div class="flex items-center">
+                                <i class="fas fa-calendar text-xs mr-1"></i>
+                                <span>${movie.Year}</span>
+                            </div>
+                            <span class="bg-gray-100 px-2 py-1 rounded text-xs">
+                                ${movie.Type}
+                            </span>
+                        </div>
+                        
+                        <button class="mt-3 w-full bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300 transition-colors text-sm font-medium">
+                            View Details
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function searchMovies() {
+            const searchTerm = document.getElementById('searchInput').value.trim();
+            
+            if (!searchTerm) {
+                showError('Please enter a movie title to search');
+                return;
+            }
+
+            showLoading();
+            hideError();
+
+            try {
+                const response = await fetch(`${BASE_URL}/?apikey=${API_KEY}&s=${encodeURIComponent(searchTerm)}`);
+                const data = await response.json();
+
+                hideLoading();
+
+                if (data.Response === 'True') {
+                    displayMovies(data.Search);
+                } else {
+                    showNoResults(data.Error || 'No movies found');
+                }
+            } catch (error) {
+                hideLoading();
+                showError('Failed to search movies. Please try again.');
+            }
+        }
+
+        function displayMovies(movies) {
+            const grid = document.getElementById('moviesGrid');
+            grid.innerHTML = movies.map(movie => createMovieCard(movie)).join('');
+            document.getElementById('initialState').classList.add('hidden');
+        }
+
+        function showNoResults(message) {
+            document.getElementById('moviesGrid').innerHTML = `
+                <div class="text-center py-12 col-span-full">
+                    <i class="fas fa-film text-gray-400 text-4xl mx-auto mb-4"></i>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-2">
+                        No movies found
+                    </h3>
+                    <p class="text-gray-600">
+                        Try searching with different keywords
+                    </p>
+                </div>
+            `;
+            document.getElementById('initialState').classList.add('hidden');
+        }
+
+        function showMovieDetails(imdbId) {
+            alert(`Movie details for IMDb ID: ${imdbId}\\n\\nIn the full React app, this would navigate to a detailed movie page with complete information including plot, cast, ratings, and more.`);
+        }
+
+        // Allow search on Enter key
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchMovies();
+            }
+        });
+    </script>
+</body>
+</html>
