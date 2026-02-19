@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "name": "netflix-movie-search",
+  "builds": [
+    {
+      "src": "netflix-login.html",
+      "use": "@vercel/static",
+      "config": { "distDir": "" }
+    }
+  ],
+  "routes": [
+    {
+      "src": "/",
+      "dest": "/"
+    }
+  ]
+}
